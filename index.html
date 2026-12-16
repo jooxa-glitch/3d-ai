@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>استوديو الموشن جرافيك الذكي | Three.js</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="antialiased">
+
+  <div id="canvas-container"></div>
+
+  <header class="fixed top-3 inset-x-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+    <div class="glass rounded-2xl px-3.5 py-2 flex items-center gap-2.5 pointer-events-auto">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-400 flex items-center justify-center shadow-lg">
+        <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+      </div>
+      <div>
+        <h1 class="text-sm font-bold leading-tight text-white">MotionAI Studio</h1>
+        <p class="text-[11px] text-slate-400 leading-tight" id="mode-badge">الوضع المحلي الذكي (مجاني)</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btn-play-pause" title="تشغيل / إيقاف" class="glass hover:bg-white/10 transition rounded-xl p-2.5 text-slate-200">
+        <i data-lucide="pause" class="w-4 h-4" id="icon-play-pause"></i>
+      </button>
+      <button id="btn-toggle-json" title="عرض وتعديل JSON" class="glass hover:bg-white/10 transition rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+        <i data-lucide="code-2" class="w-4 h-4 text-cyan-400"></i>
+        <span class="hidden sm:inline">JSON</span>
+      </button>
+      <button id="btn-record" title="تسجيل فيديو WebM" class="glass hover:bg-white/10 transition rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+        <span id="rec-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+        <span id="rec-label" class="hidden sm:inline">تسجيل</span>
+      </button>
+      <button id="btn-settings" title="إعدادات الذكاء الاصطناعي" class="glass hover:bg-white/10 transition rounded-xl p-2.5 text-slate-200">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-violet-400"></i>
+      </button>
+    </div>
+  </header>
+
+  <aside id="side-drawer" class="fixed top-16 left-3 z-20 w-72 sm:w-80 max-h-[65vh] overflow-y-auto glass rounded-2xl p-4 hidden flex-col gap-3.5 transition-all">
+    <div class="flex items-center justify-between border-b border-white/10 pb-2">
+      <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+        <i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i>
+        إعدادات المشهد والـ JSON
+      </span>
+      <button id="btn-close-drawer" class="text-slate-400 hover:text-white">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div class="space-y-2.5 text-xs">
+      <div>
+        <div class="flex justify-between text-slate-300 mb-1">
+          <span>سرعة الحركة</span>
+          <span id="val-speed">1.0x</span>
+        </div>
+        <input id="slider-speed" type="range" min="0.1" max="3.5" step="0.1" value="1.0" class="w-full cursor-pointer" />
+      </div>
+      <div>
+        <div class="flex justify-between text-slate-300 mb-1">
+          <span>حجم العناصر</span>
+          <span id="val-scale">1.0</span>
+        </div>
+        <input id="slider-scale" type="range" min="0.4" max="2.0" step="0.1" value="1.0" class="w-full cursor-pointer" />
+      </div>
+      <div class="flex items-center justify-between pt-1">
+        <span class="text-slate-300">وضع الشبكة (Wireframe)</span>
+        <button id="btn-wireframe" class="px-2.5 py-1 rounded-lg glass-light text-[11px] font-semibold text-slate-300">معطّل</button>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-slate-300">دوران الكاميرا التلقائي</span>
+        <button id="btn-orbit" class="px-2.5 py-1 rounded-lg bg-violet-600/40 border border-violet-400/40 text-[11px] font-semibold text-violet-200">مفعّل</button>
+      </div>
+    </div>
+
+    <div class="border-t border-white/10 pt-2.5">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[11px] font-semibold text-cyan-300">كود المشهد (JSON)</span>
+        <button id="btn-apply-json" class="text-[11px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30 transition">تطبيق</button>
+      </div>
+      <textarea id="json-editor" dir="ltr" rows="7" class="w-full bg-black/50 border border-white/10 rounded-xl p-2 text-[11px] font-mono text-emerald-300 focus:outline-none focus:border-violet-500"></textarea>
+    </div>
+  </aside>
+
+  <div id="settings-modal" class="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="key-round" class="w-4 h-4 text-violet-400"></i>
+          ترقية الذكاء الاصطناعي (اختياري)
+        </h2>
+        <button id="btn-close-modal" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        الموقع شغال حالياً بمحرك تحليل محلي مجاني 100%. لو حابب تفهم أي وصف معقد بالذكاء الاصطناعي الحقيقي، تقدر تحط مفتاح <strong>Gemini API</strong> المجاني بتاعك (بيتحفظ في متصفحك بس).
+      </p>
+      <div class="space-y-2">
+        <label class="text-xs text-slate-300 block">مفتاح Gemini API (اتركه فاضي للوضع المحلي):</label>
+        <input id="input-api-key" type="password" dir="ltr" placeholder="AIzaSy..." class="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-violet-500" />
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btn-clear-key" class="px-3 py-2 rounded-xl text-xs text-slate-300 hover:bg-white/10">مسح المفتاح</button>
+        <button id="btn-save-key" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-violet-600 to-cyan-500 text-white hover:opacity-90">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed top-16 right-1/2 translate-x-1/2 z-40 glass px-4 py-2 rounded-xl text-xs font-semibold text-white hidden shadow-xl"></div>
+
+  <footer class="fixed bottom-3 inset-x-3 z-20 flex flex-col items-center gap-2 pointer-events-none">
+    <div class="flex items-center gap-1.5 overflow-x-auto max-w-2xl w-full justify-start sm:justify-center scrollbar-hide pointer-events-auto px-1">
+      <button class="preset-btn glass-light hover:bg-white/15 transition text-[11px] text-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap" data-prompt="كريستال نيون بينبض في مدار">✨ كريستال نيون بينبض</button>
+      <button class="preset-btn glass-light hover:bg-white/15 transition text-[11px] text-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap" data-prompt="موجة جزيئات زرقاء بتتحرك بسلاسة">🌊 موجة جزيئات زرقاء</button>
+      <button class="preset-btn glass-light hover:bg-white/15 transition text-[11px] text-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap" data-prompt="حلقات ذهبية بتلف بسرعة">💫 حلقات ذهبية سريعة</button>
+      <button class="preset-btn glass-light hover:bg-white/15 transition text-[11px] text-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap" data-prompt="مكعبات وردية شبكية بتنط">🧊 مكعبات شبكية بتنط</button>
+    </div>
+
+    <form id="prompt-form" class="glass neon-glow rounded-2xl p-1.5 pl-2 flex items-center gap-2 max-w-2xl w-full pointer-events-auto">
+      <input
+        id="prompt-input"
+        type="text"
+        placeholder="اوصف الأنيميشن... مثلاً: كرة أرجوانية بتنط ومعاها جزيئات بتلف بسرعة"
+        class="flex-1 bg-transparent px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none"
+      />
+      <button type="submit" id="btn-generate" class="bg-gradient-to-r from-violet-600 to-cyan-500 hover:opacity-90 transition text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 shrink-0">
+        <i data-lucide="wand-2" class="w-4 h-4"></i>
+        <span>توليد</span>
+      </button>
+    </form>
+  </footer>
+
+  <script src="ai-parser.js"></script>
+  <script src="scene.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
